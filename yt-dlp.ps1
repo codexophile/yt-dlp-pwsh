@@ -101,7 +101,19 @@ switch ($mode) {
   'get-infojson' {
     $SecondaryBaseParameters = Get-SecondaryBaseParameters -Browser $Browser -BrowserProfile $BrowserProfile -ImpersonateGeneric $ImpersonateGeneric -Referer $Referer
     $InfoJson = Get-InfoJson $ytdlPath $SecondaryBaseParameters
-    $InfoJson | code -
+    $InfoJson | ConvertFrom-Json -Depth 100 | Select-Object -Property id, display_id, title, fulltitle, channel, uploader_id, uploader, channel_id, description
+
+    Add-Type -AssemblyName System.Windows.Forms
+    $result = [System.Windows.Forms.MessageBox]::Show(
+      'Open full .info.json in Code?', 
+      'Confirmation', 
+      [System.Windows.Forms.MessageBoxButtons]::YesNo, 
+      [System.Windows.Forms.MessageBoxIcon]::Question
+    )
+
+    if ($result -eq [System.Windows.Forms.DialogResult]::Yes) {
+      $InfoJson | code -
+    }
     exit
   }
     

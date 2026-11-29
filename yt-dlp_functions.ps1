@@ -86,14 +86,15 @@ function Test-DownloadSuccess {
     throw "es.exe not found. Set `$EsPath to the full path of es.exe."
   }
 
-  # Extensions of metadata and unfinished/temporary files that don't count as a download.
-  $IgnoredPattern = '\.(json|part|ytdl|tmp|temp)$|\.part-Frag\d+$'
-
-  # $SearchTermWrapped = "'`"$videoId`"'"
+  $IgnoredExtensions = @('frag', 'mhtml', 'json', 'part', 'ytdl', 'tmp', 'temp')
+  $ExclusionSegment = $IgnoredExtensions -join ';'
   $SearchTermWrapped = $videoId -replace '^-+', '"$0"'
-  Write-Host $SearchTermWrapped
+  $esArgs = @($SearchTermWrapped, "!ext:$ExclusionSegment")
+
+  Write-Host $esArgs
+  Write-Host ___
   $Candidates = @(
-    & $EsPath $SearchTermWrapped |
+    & $EsPath $esArgs |
       ForEach-Object { $_.Trim() } |
         Where-Object { $_ -ne '' }
   )
@@ -107,7 +108,7 @@ function Test-DownloadSuccess {
     $Candidates | Where-Object {
       $IsFile = Test-Path -LiteralPath $_ -PathType Leaf
       Write-Verbose "Testing: $_ (is file: $IsFile)"
-      $IsFile -and ($_ -notmatch $IgnoredPattern)
+      $IsFile
     }
   )
 
@@ -190,7 +191,7 @@ function Get-DownloadParameters {
   # Let yt-dlp resume collections per entry instead of treating the whole
   # URL as one item. The archive is shared by all wrapper invocations.
   if ($Options.DownloadCollection) {
-    $DownloadParameters += '--yes-playlist', '--download-archive', (Get-DownloadArchivePath)
+    $DownloadParameters += '--yes-playlist' #, '--download-archive', (Get-DownloadArchivePath)
     if ($Options.PlaylistItems) {
       $DownloadParameters += '--playlist-items', $Options.PlaylistItems
     }
