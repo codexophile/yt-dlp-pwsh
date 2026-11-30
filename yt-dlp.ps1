@@ -302,11 +302,13 @@ if ($IsCollection -and $effectiveDestination -and (Test-Path -LiteralPath $effec
 
 if ($Extractor -eq 'generic') { $VideoId = '' }
 
-$ArchiveId = if ($VideoId) { $VideoId } else { $UniqueId }
-$ArchiveUploader = if ($UploaderId) { $UploaderId } else { 'collection' }
-$JsonPath = "archive\$ArchiveUploader- ($extractor)$ArchiveId-$($UidPrefix)_$UniqueId.info.json"
-#// $InfoJSONFormatted.PSObject.properties.Remove( ' ')
-$InfoJSONFormatted | ConvertTo-Json -Depth 100 | Out-File -FilePath $JsonPath
+$VideoId_forArchiving = if ($VideoId) { $VideoId } else { $UniqueId }
+$UploaderId_forArchiving = if ($UploaderId) { $UploaderId } else { 'collection' }
+$InfoJsonPath = "archive\$UploaderId_forArchiving- ($extractor)$VideoId_forArchiving-$($UidPrefix)_$UniqueId.info.json"
+$InfoJSONFormatted |
+  Remove-JsonKeys -KeyNamesToRemove 'formats', 'requested_formats', 'automatic_captions', 'automatic_captions_table' |
+    ConvertTo-Json -Depth 100 |
+      Out-File -FilePath $InfoJsonPath -Encoding utf8
 
 #* After download
 Start-Sleep -Seconds 2
@@ -344,7 +346,7 @@ if ($DownloadSucceeded) {
     exitAndCloseTerminal
   }
   $Destination = $effectiveDestination
-  Show-DownloadCompleteWindow $JsonPath $OutputFiles $Destination
+  Show-DownloadCompleteWindow $InfoJsonPath $OutputFiles $Destination
 }
 else {
   $DownloadTarget = if ($IsCollection) { 'collection' } else { $videoId }
