@@ -186,6 +186,8 @@ switch ($mode) {
     
     $SecondaryBaseParameters = Get-SecondaryBaseParameters -Browser $Browser -BrowserProfile $BrowserProfile -ImpersonateGeneric $ImpersonateGeneric -Referer $Referer
     $InfoJson = Get-InfoJson $ytdlPath $SecondaryBaseParameters
+    Write-Host $InfoJson
+    Pause
 
   }
 

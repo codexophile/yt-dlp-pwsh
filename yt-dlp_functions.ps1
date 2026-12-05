@@ -379,6 +379,11 @@ function Get-OutputTemplate {
 
   $InfoJSONFormatted = $InfoJSON | ConvertFrom-Json
   $Extractor = $InfoJSONFormatted.extractor
+
+  if (-not $Extractor) {
+    & 'C:\Users\xq151\AppData\Local\Programs\Microsoft VS Code\Code.exe' $InfoJson
+    throw 'Extractor not found in InfoJSON.'
+  }
     
   # Build the template conditionally based on extractor
   $ExtractorSpecificSegment = $ExtractorHashTable[$Extractor]
@@ -418,6 +423,8 @@ function Get-InfoJson {
     $result = & $YtdlPath $InfoJsonParameters 2>&1
     $stdout = @($result | Where-Object { $_ -is [string] })
     $stderr = $result | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }
+    Write-Error $stderr
+    Pause
 
     $stopWatch.Stop()
     Write-Host "Elapsed: $($stopWatch.Elapsed)" -ForegroundColor Cyan
@@ -439,6 +446,7 @@ function Get-InfoJson {
       Write-Warning "Error occurred: $stderr"
       if ( $AutoRetryInfoJson ) {
         Write-Host 'AutoRetryInfoJson is enabled. Retrying...'
+        Pause
         return Get-InfoJson $YtdlPath $InfoJsonParameters
       }
       $MsgboxResult = [System.Windows.MessageBox]::Show("$stderr`n`nRetry?", 'Yt-ldp Error', 4, 32)
