@@ -1,11 +1,15 @@
 function restart {
   param(
+    [string] $message,
     [Switch] $Prompt
   )
-
+  
+  if (-not $message) {
+    $message = 'An error occurred. Do you want to retry?'
+  }
   $MsgboxResult = 'Yes'
   if ($Prompt) {
-    $MsgboxResult = [System.Windows.MessageBox]::Show("$stderr`n`nRetry?", 'Yt-ldp Error', 4, 32)
+    $MsgboxResult = [System.Windows.MessageBox]::Show("$stderr`n`n$message", 'Yt-ldp Error', 4, 32)
   }
 
   if ($MsgboxResult -eq 'Yes') {

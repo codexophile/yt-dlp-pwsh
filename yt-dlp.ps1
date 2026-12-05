@@ -26,14 +26,22 @@ param(
   [Switch]$AutoRetryInfoJson
 )
 
+Clear-Host
+Set-Location $PSScriptRoot
+. ..\#lib\functions.ps1
+. ..\#lib\functions-forms.ps1
+. .\yt-dlp_functions.ps1
+. .\yt-dlp_guis.ps1
+. .\yt-dlp-debug.ps1
+. .\gui-others.ps1
+Show-PassedArgumentTable
+
 foreach ($name in 'destination', 'InfoJson', 'GivenName', 'Browser', 'BrowserProfile', 'Referer') {
   if ($PSBoundParameters.ContainsKey($name) -and "$($PSBoundParameters[$name])" -eq '0') {
     [void]$PSBoundParameters.Remove($name)
     Set-Variable -Name $name -Value $null
   }
 }
-
-Clear-Host
 
 # chcp 65001 > $null
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -52,14 +60,7 @@ if ($PSBoundParameters.ContainsKey('Debug')) {
 if ( $Verbose) {
   $VerbosePreference = 'Continue'
 }
-Set-Location $PSScriptRoot
 
-. ..\#lib\functions.ps1
-. ..\#lib\functions-forms.ps1
-. .\yt-dlp_functions.ps1
-. .\yt-dlp_guis.ps1
-. .\yt-dlp-debug.ps1
-. .\gui-others.ps1
 
 if (-not($url -or $mode)) {
   Write-Host "Url : $url"
@@ -360,5 +361,5 @@ if ($DownloadSucceeded) {
 else {
   $DownloadTarget = if ($IsCollection) { 'collection' } else { $videoId }
   Write-Host "Download failed for $DownloadTarget" -ForegroundColor Red
-  restart -prompt
+  restart -prompt -message "Download failed for $DownloadTarget. Do you want to retry?"
 }
