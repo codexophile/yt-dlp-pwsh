@@ -55,3 +55,5 @@ Use the no-prompt mode with an explicit destination:
 
 The no-prompt mode uses collection downloading by default. Use the GUI when
 you need to disable playlist expansion or select a playlist item range.
+If yt-dlp cannot retrieve metadata, the error is shown and the command exits
+without opening a retry prompt or continuing with invalid metadata.

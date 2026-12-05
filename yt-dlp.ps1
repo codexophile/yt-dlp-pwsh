@@ -35,7 +35,7 @@ foreach ($name in 'destination', 'InfoJson', 'GivenName', 'Browser', 'BrowserPro
 
 Clear-Host
 
-chcp 65001 > $null
+# chcp 65001 > $null
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 # Capture how the script itself was originally invoked
@@ -185,9 +185,11 @@ switch ($mode) {
     }
     
     $SecondaryBaseParameters = Get-SecondaryBaseParameters -Browser $Browser -BrowserProfile $BrowserProfile -ImpersonateGeneric $ImpersonateGeneric -Referer $Referer
-    $InfoJson = Get-InfoJson $ytdlPath $SecondaryBaseParameters
-    Write-Host $InfoJson
-    Pause
+    $InfoJson = Get-InfoJson -YtdlPath $ytdlPath -SecondaryBaseParameters $SecondaryBaseParameters -NoPrompt
+    if ([string]::IsNullOrWhiteSpace($InfoJson)) {
+      Write-Host 'Failed to retrieve info-json. Please check the URL and try again.' -ForegroundColor Red
+      exit 1
+    }
 
   }
 
@@ -221,6 +223,11 @@ switch ($mode) {
   }
     
   default {}
+}
+
+if ([string]::IsNullOrWhiteSpace($InfoJson)) {
+  Write-Error 'Could not retrieve valid yt-dlp metadata; stopping before building download parameters.'
+  exit 1
 }
 
 $DownloadParameters = Get-DownloadParameters $InfoJSON $UniqueId $BaseParameters

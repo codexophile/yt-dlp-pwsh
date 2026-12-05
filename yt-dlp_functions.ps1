@@ -381,7 +381,6 @@ function Get-OutputTemplate {
   $Extractor = $InfoJSONFormatted.extractor
 
   if (-not $Extractor) {
-    & 'C:\Users\xq151\AppData\Local\Programs\Microsoft VS Code\Code.exe' $InfoJson
     throw 'Extractor not found in InfoJSON.'
   }
     
@@ -406,7 +405,8 @@ function Get-InfoJson {
   param(
     [Parameter(Mandatory)]
     [string]$YtdlPath,
-    $SecondaryBaseParameters
+    $SecondaryBaseParameters,
+    [switch]$NoPrompt
   )
 
   $InfoJsonParameters = @($BaseParameters)
@@ -423,11 +423,31 @@ function Get-InfoJson {
     $result = & $YtdlPath $InfoJsonParameters 2>&1
     $stdout = @($result | Where-Object { $_ -is [string] })
     $stderr = $result | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }
-    Write-Error $stderr
-    Pause
+    $ytdlExitCode = $LASTEXITCODE
 
     $stopWatch.Stop()
     Write-Host "Elapsed: $($stopWatch.Elapsed)" -ForegroundColor Cyan
+
+    if ($stderr -or ($stdout -eq 'null')) {
+
+      $errorText = ($stderr | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
+      Write-Warning 'yt-dlp did not return metadata:'
+      Write-Host $errorText
+      $stdoutText = ($stdout | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
+      Write-Warning 'stdout:'
+      Write-Host $stdoutText
+      
+      if ( $AutoRetryInfoJson ) {
+        Write-Host 'AutoRetryInfoJson is enabled. Retrying...'
+        return Get-InfoJson -YtdlPath $YtdlPath -SecondaryBaseParameters $SecondaryBaseParameters -NoPrompt:$NoPrompt
+      }
+      if ($NoPrompt) {
+        return $null
+      }
+      $MsgboxResult = [System.Windows.MessageBox]::Show("$errorText`n`nRetry?", 'Yt-ldp Error', 4, 32)
+      if ( $MsgboxResult -eq 'Yes') { return Get-InfoJson -YtdlPath $YtdlPath -SecondaryBaseParameters $SecondaryBaseParameters }
+      else { return $null }
+    }
 
     if ($stdout) {
       try {
@@ -442,20 +462,10 @@ function Get-InfoJson {
       }
     }
         
-    if ($stderr) {
-      Write-Warning "Error occurred: $stderr"
-      if ( $AutoRetryInfoJson ) {
-        Write-Host 'AutoRetryInfoJson is enabled. Retrying...'
-        Pause
-        return Get-InfoJson $YtdlPath $InfoJsonParameters
-      }
-      $MsgboxResult = [System.Windows.MessageBox]::Show("$stderr`n`nRetry?", 'Yt-ldp Error', 4, 32)
-      if ( $MsgboxResult -eq 'Yes') { return Get-InfoJson $YtdlPath $InfoJsonParameters }
-      else { return $null }
-    }
+
 
     if (-not $stdout -and -not $stderr) {
-      Write-Warning 'No output or error received.'
+      Write-Warning "yt-dlp returned no metadata (exit code: $ytdlExitCode)."
     }
   }
   catch {
