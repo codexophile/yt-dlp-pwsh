@@ -432,7 +432,28 @@ function Get-InfoJson {
     $stopWatch.Stop()
     Write-Host "Elapsed: $($stopWatch.Elapsed)" -ForegroundColor Cyan
 
-    if ($stderr -or ($stdout -eq 'null')) {
+    if ($stdout -eq 'null') {
+      Write-Error "yt-dlp returned 'null' for metadata (exit code: $ytdlExitCode)."
+      $errorText = ($stderr | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
+      Write-Warning 'StdErr:'
+      Write-Host $errorText
+      return $null
+    }
+
+    if ($stdout) {
+      try {
+        $InfoJson = ($stdout -join [Environment]::NewLine)
+        $null = ConvertFrom-InfoJson $InfoJson
+        return $InfoJson
+      }
+      catch {
+        Write-Warning "Failed to parse JSON: $_"
+        Write-Host $stdout
+        return $null
+      }
+    }
+        
+    if ($stderr ) {
 
       $errorText = ($stderr | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
       Write-Warning 'yt-dlp did not return metadata:'
@@ -453,21 +474,6 @@ function Get-InfoJson {
       else { return $null }
     }
 
-    if ($stdout) {
-      try {
-        $InfoJson = ($stdout -join [Environment]::NewLine)
-        $null = ConvertFrom-InfoJson $InfoJson
-        return $InfoJson
-      }
-      catch {
-        Write-Warning "Failed to parse JSON: $_"
-        Write-Host $stdout
-        return $null
-      }
-    }
-        
-
-
     if (-not $stdout -and -not $stderr) {
       Write-Warning "yt-dlp returned no metadata (exit code: $ytdlExitCode)."
     }
@@ -483,54 +489,4 @@ function exitTerminal {
   param ( $pathToJson, $finalFilePath )
   $response = infoJsonOperations $pathToJson $finalFilePath
   if ( $response -eq 'Cancel' ) { exit }
-}
-
-function Get-BrowserProfiles {
-  $browsers = @{}
-
-  # Helper function for Chromium-based browsers
-  function Get-ChromiumProfiles {
-    param ($path)
-    if (Test-Path $path) {
-      $profiles = Get-ChildItem -Path $path -Directory -Filter 'Profile *' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }
-      if (Test-Path "$path\Default") {
-        # Ensure "Default" is at the beginning
-        $profiles = @('Default') + $profiles
-      }
-      return $profiles
-    }
-    return $null
-  }
-
-  # Firefox
-  $firefoxProfilesPath = Join-Path $env:APPDATA 'Mozilla\Firefox\Profiles'
-  if (Test-Path $firefoxProfilesPath) {
-    $profiles = Get-ChildItem -Path $firefoxProfilesPath -Directory | Select-Object -ExpandProperty Name
-    if ($profiles) {
-      $browsers.firefox = $profiles
-    }
-  }
-
-  # Chromium-based browsers
-  $browserPaths = @{
-    brave   = Join-Path $env:LOCALAPPDATA 'BraveSoftware\Brave-Browser\User Data'
-    chrome  = Join-Path $env:LOCALAPPDATA 'Google\Chrome\User Data'
-    edge    = Join-Path $env:LOCALAPPDATA 'Microsoft\Edge\User Data'
-    vivaldi = Join-Path $env:LOCALAPPDATA 'Vivaldi\User Data'
-    opera   = Join-Path $env:APPDATA 'Opera Software\Opera Stable' # Opera has a different structure
-  }
-
-  foreach ($browser in $browserPaths.GetEnumerator()) {
-    $profiles = Get-ChromiumProfiles -path $browser.Value
-    if ($profiles) {
-      $browsers[$browser.Name] = $profiles
-    }
-  }
-    
-  # Specific handling for Opera if needed, as it's less standard with profiles
-  if ((Test-Path $browserPaths.opera) -and !$browsers.ContainsKey('opera')) {
-    $browsers.opera = @('Default') # Assume default profile
-  }
-
-  return $browsers
 }

@@ -188,7 +188,7 @@ switch ($mode) {
     $SecondaryBaseParameters = Get-SecondaryBaseParameters -Browser $Browser -BrowserProfile $BrowserProfile -ImpersonateGeneric $ImpersonateGeneric -Referer $Referer
     $InfoJson = Get-InfoJson -YtdlPath $ytdlPath -SecondaryBaseParameters $SecondaryBaseParameters -NoPrompt
     if ([string]::IsNullOrWhiteSpace($InfoJson)) {
-      Write-Host 'Failed to retrieve info-json. Please check the URL and try again.' -ForegroundColor Red
+      Write-Host 'Failed to retrieve info-json.' -ForegroundColor Red
       exit 1
     }
 
