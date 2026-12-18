@@ -46,9 +46,8 @@ function Test-DownloadSuccess {
   Finds the completed download files for a video ID.
 
   .DESCRIPTION
-  Searches the whole system with Everything's command-line client (es.exe,
-  referenced by the script-scoped $EsPath variable) for files whose names
-  contain the given video ID. Folders, metadata files (.json) and unfinished or
+  Searches the configured Everything HTTP server for files whose names contain
+  the given video ID. Folders, metadata files (.json) and unfinished or
   temporary download files (.part, .ytdl, .tmp, .temp, .part-FragN) are
   excluded. If more than 100 raw matches are found, a warning is shown and the
   script pauses so the ID can be checked.
@@ -56,6 +55,10 @@ function Test-DownloadSuccess {
   .PARAMETER VideoId
   The video ID to search for. Empty, whitespace-only, $null, and 'master'
   values are rejected and return an empty array.
+
+  .PARAMETER ServerUrl
+  The base URL of Everything's HTTP server. Defaults to
+  $EverythingHttpServerUrl.
 
   .OUTPUTS
   [string[]] Full paths of the valid downloaded files. An empty array when none
@@ -72,12 +75,14 @@ function Test-DownloadSuccess {
   Runs the check and prints every candidate path and its file/folder status.
 
   .NOTES
-  Requires $EsPath to point to es.exe (Everything must be running).
+  Requires Everything's HTTP server to be enabled and reachable at
+  $EverythingHttpServerUrl.
   #>
   [CmdletBinding()]
   [OutputType([string[]])]
   param(
-    [string]$VideoId
+    [string]$VideoId,
+    [string]$ServerUrl = $EverythingHttpServerUrl
   )
 
   # Reject empty/whitespace/$null IDs and the bogus 'master' ID.
@@ -86,21 +91,46 @@ function Test-DownloadSuccess {
     return , @()
   }
 
-  if (-not $EsPath -or -not (Test-Path -LiteralPath $EsPath -PathType Leaf)) {
-    throw "es.exe not found. Set `$EsPath to the full path of es.exe."
+  if ([string]::IsNullOrWhiteSpace($ServerUrl)) {
+    throw 'Everything HTTP server URL is not configured. Set $EverythingHttpServerUrl.'
+  }
+
+  $ServerUri = [Uri]$ServerUrl
+  if (-not $ServerUri.IsAbsoluteUri -or @('http', 'https') -notcontains $ServerUri.Scheme) {
+    throw "Invalid Everything HTTP server URL: $ServerUrl"
   }
 
   $IgnoredExtensions = @('frag', 'mhtml', 'json', 'part', 'ytdl', 'tmp', 'temp')
   $ExclusionSegment = $IgnoredExtensions -join ';'
-  $SearchTermWrapped = $videoId -replace '^-+', '"$0"'
-  $esArgs = @($SearchTermWrapped, "!ext:$ExclusionSegment")
+  $SearchTermWrapped = $VideoId -replace '^-+', '"$0"'
+  $SearchTerm = "$SearchTermWrapped !ext:$ExclusionSegment"
+  $EncodedSearch = [Uri]::EscapeDataString($SearchTerm)
+  $RequestUri = '{0}/?search={1}&json=1&path_column=1' -f $ServerUrl.TrimEnd('/'), $EncodedSearch
 
-  Write-Host $esArgs
-  Write-Host ___
+  $Response = Invoke-RestMethod -Uri $RequestUri -Method Get -ErrorAction Stop
+  if ($null -eq $Response -or $null -eq $Response.PSObject.Properties['results']) {
+    throw 'Everything HTTP server returned an invalid JSON response: expected a results property.'
+  }
+
   $Candidates = @(
-    & $EsPath $esArgs |
-      ForEach-Object { $_.Trim() } |
-        Where-Object { $_ -ne '' }
+    foreach ($Result in @($Response.results)) {
+      $Name = [string]$Result.name
+      $Path = [string]$Result.path
+
+      if ([string]::IsNullOrWhiteSpace($Path)) {
+        $Candidate = $Name
+      }
+      elseif ([string]::IsNullOrWhiteSpace($Name) -or [IO.Path]::GetFileName($Path) -ieq $Name) {
+        $Candidate = $Path
+      }
+      else {
+        $Candidate = Join-Path -Path $Path -ChildPath $Name
+      }
+
+      if (-not [string]::IsNullOrWhiteSpace($Candidate)) {
+        $Candidate
+      }
+    }
   )
 
   if ($Candidates.Count -gt 100) {
@@ -110,6 +140,10 @@ function Test-DownloadSuccess {
 
   $ValidFiles = @(
     $Candidates | Where-Object {
+      if ($_ -match '\.(?:frag|mhtml|json|part|part-Frag\d+|ytdl|tmp|temp)$') {
+        return
+      }
+
       $IsFile = Test-Path -LiteralPath $_ -PathType Leaf
       Write-Verbose "Testing: $_ (is file: $IsFile)"
       $IsFile

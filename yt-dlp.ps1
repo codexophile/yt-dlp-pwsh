@@ -71,6 +71,7 @@ if (-not($url -or $mode)) {
 
 $ytdlPath = 'C:\mega\program-files\yt-dlp\yt-dlp.exe'
 $EsPath = 'C:\mega\program-files\Everything\es.exe'
+$EverythingHttpServerUrl = 'http://localhost:7777'
 $UidPrefix = 'GfmsUid'
 
 $BaseParameters = @( $url, '--progress')

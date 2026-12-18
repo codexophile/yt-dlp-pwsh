@@ -8,7 +8,7 @@ function Show-DownloadCompleteWindow {
   param($SavedInfoJson, $FilesList, $Destination)
     
   # Load the GUI
-  $window = GuiFromXaml -XamlTextOrXamlFile "gui-download-complete.xaml"
+  $window = GuiFromXaml -XamlTextOrXamlFile 'gui-download-complete.xaml'
     
   # Create a custom object for each file with path and existence status
   foreach ($FilePath in $FilesList) {
@@ -36,7 +36,7 @@ function Show-DownloadCompleteWindow {
     })
     
   $wpf_LocateButton.Add_Click({
-      & explorer.exe "/select," $wpf_FilesList.SelectedItem.FilePath
+      & explorer.exe '/select,' $wpf_FilesList.SelectedItem.FilePath
     })
     
   $wpf_CloseButton.Add_Click({
@@ -49,7 +49,7 @@ function Show-DownloadCompleteWindow {
       $scriptArgs = $MyInvocation.BoundParameters.GetEnumerator() | ForEach-Object { "-$_ $_.Value" }
 
       # Start a new terminal window and run the script with the same parameters
-      Start-Process -FilePath "pwsh" -ArgumentList @("-NoExit", "-File", $scriptPath) -WorkingDirectory (Get-Location).Path
+      Start-Process -FilePath 'pwsh' -ArgumentList @('-NoExit', '-File', $scriptPath) -WorkingDirectory (Get-Location).Path
     })
     
   # Add Loaded event handler to ensure focus
@@ -59,7 +59,7 @@ function Show-DownloadCompleteWindow {
     })
     
   $window.add_Closing({
-      # exitAndCloseTerminal
+      exitAndCloseTerminal
     })
     
 
@@ -78,7 +78,7 @@ function GenerateParameters {
     $destination
   }
   else {
-    [Environment]::GetFolderPath("Desktop")
+    [Environment]::GetFolderPath('Desktop')
   }
   $isCookies = $wpf_cbCookies.IsChecked      ? $true : $false
   $Browser = if ($wpf_cbCookies.IsChecked) { $wpf_browserComboBox.SelectedItem } else { $null }
@@ -108,7 +108,7 @@ function GenerateParameters {
     $null
   }
 
-  Return @{
+  return @{
     Destination        = $destination
     IsCookies          = $isCookies
     Browser            = $Browser
@@ -150,7 +150,7 @@ function RefreshAndDisplayDestinations {
     }
   }
   
-  [void] $ListBox.Items.Add( [Environment]::GetFolderPath("Desktop") )
+  [void] $ListBox.Items.Add( [Environment]::GetFolderPath('Desktop') )
   [void] $ListBox.Items.Add("$HOME\Downloads")
 }
 
@@ -193,9 +193,9 @@ function Save-YtDlpConfig {
     ImpersonateGeneric    = $wpf_cbImpersonateGeneric.IsChecked
     CustomRanges          = $wpf_CbCustomranges.IsChecked
     CustomNameEnabled     = $wpf_Checkbox_CustomName.IsChecked
-    CustomNameText        = if ($wpf_Checkbox_CustomName.IsChecked) { $wpf_Textbox_CustomName.Text } else { "" }
+    CustomNameText        = if ($wpf_Checkbox_CustomName.IsChecked) { $wpf_Textbox_CustomName.Text } else { '' }
     FileNameSuffixEnabled = $wpf_Checkbox_FileNameSuffix.IsChecked
-    FileNameSuffixText    = if ($wpf_Checkbox_FileNameSuffix.IsChecked) { $wpf_Textbox_FileNameSuffix.Text } else { "" }
+    FileNameSuffixText    = if ($wpf_Checkbox_FileNameSuffix.IsChecked) { $wpf_Textbox_FileNameSuffix.Text } else { '' }
     CustomFormatEnabled   = $wpf_cbCustomFormat.IsChecked
     SelectedFormatId      = if ($wpf_cbCustomFormat.IsChecked -and $wpf_listboxFormats.SelectedItem) { $wpf_listboxFormats.SelectedItem } else { $null }
     Referer               = $wpf_txtReferer.Text
@@ -212,18 +212,18 @@ function Save-YtDlpConfig {
   }
 
   # Save configuration to JSON file
-  $configPath = Join-Path $PSScriptRoot "gui-main-window-config.json"
+  $configPath = Join-Path $PSScriptRoot 'gui-main-window-config.json'
   $config | ConvertTo-Json -Depth 3 | Set-Content -Path $configPath
-  Write-Host "Configuration saved successfully" -ForegroundColor Green
+  Write-Host 'Configuration saved successfully' -ForegroundColor Green
 }
 
 function Get-YtDlpConfig {
   # Construct path to configuration file
-  $configPath = Join-Path $PSScriptRoot "gui-main-window-config.json"
+  $configPath = Join-Path $PSScriptRoot 'gui-main-window-config.json'
 
   # Check if configuration file exists
   if (-not (Test-Path $configPath)) {
-    Write-Host "No saved configuration found" -ForegroundColor Yellow
+    Write-Host 'No saved configuration found' -ForegroundColor Yellow
     return $false
   }
 
@@ -268,7 +268,7 @@ function Get-YtDlpConfig {
       }
     }
 
-    Write-Host "Configuration loaded successfully" -ForegroundColor Green
+    Write-Host 'Configuration loaded successfully' -ForegroundColor Green
     return $true
   }
   catch {
@@ -280,12 +280,12 @@ function Get-YtDlpConfig {
 function Show-MainWindow {
   param( $InfoJson, $ytdlPath)
 
-  $psForm = GuiFromXaml ".\gui-main-window.xaml"
+  $psForm = GuiFromXaml '.\gui-main-window.xaml'
 
   RefreshAndDisplayDestinations $wpf_destinationsListBox
 
   if ($destination -and (Test-Path $destination)) {
-    write-host "Preselecting destination: $destination"
+    Write-Host "Preselecting destination: $destination"
     $wpf_destinationsListBox.SelectedItem = $destination
     # // scroll to the selected list item
     $wpf_destinationsListBox.ScrollIntoView($destination)
@@ -351,7 +351,7 @@ function Show-MainWindow {
   $wpf_btnBrowse.Add_Click({
       # Create folder browser dialog
       $folderBrowser = New-Object System.Windows.Forms.FolderBrowserDialog
-      $folderBrowser.Description = "Select Destination Folder"
+      $folderBrowser.Description = 'Select Destination Folder'
     
       # If a path is already entered, start from there
       if ($wpf_txtCustomDestination.Text -and (Test-Path $wpf_txtCustomDestination.Text)) {
@@ -372,7 +372,7 @@ function Show-MainWindow {
         $wpf_secondEnd, $wpf_BtnSetToZeroStart, $wpf_BtnSetToZeroEnd,
         $wpf_btn_range_loadFromFile, $wpf_buttonAddRange, $wpf_buttonRemoveRange)
             
-      ForEach ($Control in $ControlsToToggle) {
+      foreach ($Control in $ControlsToToggle) {
         # $args[0] or $This is the event target
         try {
           $control.IsEnabled = $This.IsChecked
@@ -425,8 +425,8 @@ function Show-MainWindow {
     })
 
   $wpf_BtnPaste.add_click({
-      $clipboardContent = (get-clipboard).Trim()
-      if ( $clipboardContent -eq "" ) { return }
+      $clipboardContent = (Get-Clipboard).Trim()
+      if ( $clipboardContent -eq '' ) { return }
       $wpf_Checkbox_CustomName.IsChecked = $true
       $wpf_Textbox_CustomName.Text = (Get-Clipboard).Trim()
     })
@@ -446,7 +446,7 @@ function Show-MainWindow {
       # Custom ranges checked but you forgot to add the ranges to the listbox
       if ( $wpf_CbCustomranges.IsChecked -and $wpf_ListBoxRanges.Items.count -eq 0 ) {
         Write-Host Listbox empty! -ForegroundColor Red
-        Return
+        return
       }
       $CustomDestination = $wpf_txtCustomDestination.Text
       if ( -not ( Test-Path $CustomDestination ) ) {
@@ -490,7 +490,7 @@ function Show-MainWindow {
  
   if ($InfoJson) {
     $DisplayTemplate = Get-OutputTemplate($InfoJson)
-    $DisplayFileName = $InfoJSON | & $ytdlPath  '--load-info-json' - -O $DisplayTemplate
+    $DisplayFileName = $InfoJSON | & $ytdlPath '--load-info-json' - -O $DisplayTemplate
     $wpf_Textbox_CustomName.Text = $DisplayFileName
     
     $InfoJSON | & $ytdlPath $InfoJSONParameters --print formats_table --load-info-json - ;
@@ -506,18 +506,18 @@ function Show-MainWindow {
   $wpf_txtVideoUrl.Text = $url
 
   $null = Show-WpfFormOnMonitor $psForm 0
-  Return
+  return
 
 }
 
 function guiAlreadyExistsPrompt {
     
-  $objLabel = addLabel  "xxxAn entry for this video id already exists. Continue with download?`n"
+  $objLabel = addLabel "xxxAn entry for this video id already exists. Continue with download?`n"
   $EmptyLabel = addLabel '`n___`n' -after
-  $okButton = addButton 'Yes'          -below $objLabel -dialogRes Yes
-  $cancelButton = addButton 'No'           -after $okButton -dialogRes No #-EventClick { [Environment]::Exit(0) }
+  $okButton = addButton 'Yes' -below $objLabel -dialogRes Yes
+  $cancelButton = addButton 'No' -after $okButton -dialogRes No #-EventClick { [Environment]::Exit(0) }
   $EverythingButton = addButton 'Everything' -after $cancelButton -dialogRes Abort
-  $continueButton = addButton 'More ...'     -after $EverythingButton -dialogRes Continue
+  $continueButton = addButton 'More ...' -after $EverythingButton -dialogRes Continue
     
   $formAlreadyExistsPrompt = addForm '' -controls $objLabel, $EmptyLabel, $okButton, $cancelButton, $EverythingButton, $continueButton `
     # -minSize
@@ -538,9 +538,9 @@ function AfterError {
 
   Write-Host $args
   $LabelError = addLabel $args
-  $ButtonRetry = addButton 'Retry' -below $LabelError        -eventClick { Execute }
-  $ButtonRestart = addButton 'Restart' -after $ButtonRetry   -eventClick { ./yt-dlp.ps1; return }
-  $ButtonExit = addButton 'Exit'      -after $ButtonRestart -eventClick { exitAndCloseTerminal }
+  $ButtonRetry = addButton 'Retry' -below $LabelError -eventClick { Execute }
+  $ButtonRestart = addButton 'Restart' -after $ButtonRetry -eventClick { ./yt-dlp.ps1; return }
+  $ButtonExit = addButton 'Exit' -after $ButtonRestart -eventClick { exitAndCloseTerminal }
   $FormError = addForm -minSize -controls $LabelError, $ButtonRetry, $ButtonRestart, $ButtonExit
   $FormError.ShowDialog()
 

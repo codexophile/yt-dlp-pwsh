@@ -15,6 +15,13 @@ The wrapper uses yt-dlp's per-entry download archive at
 collection download is interrupted, running the same URL again skips entries
 that yt-dlp has already completed.
 
+Download completion checks search Everything through its HTTP server. Enable
+the server in Everything under **Tools > Options > HTTP Server**. The wrapper
+uses `http://localhost:80` by default; change `$EverythingHttpServerUrl` in
+[`yt-dlp.ps1`](./yt-dlp.ps1) if your server uses a different address or port.
+Keep the server accessible only to trusted clients because it can expose
+indexed file names and, depending on its settings, file downloads.
+
 The optional **Playlist items** field accepts yt-dlp item selectors, for
 example:
 
